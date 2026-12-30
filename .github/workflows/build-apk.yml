@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'Gallery-Pro-Source-Upload.zip'
+      - 'Gallery-Pro-Source-Fixed.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -19,15 +19,15 @@ jobs:
 
       - name: Check source archive
         run: |
-          test -f Gallery-Pro-Source-Upload.zip || {
-            echo "Source archive is missing. Upload Gallery-Pro-Source-Upload.zip to the repository root."
+          test -f Gallery-Pro-Source-Fixed.zip || {
+            echo "Source archive is missing. Upload Gallery-Pro-Source-Fixed.zip to the repository root."
             exit 1
           }
 
       - name: Extract Android project
         run: |
           mkdir source
-          unzip -q Gallery-Pro-Source-Upload.zip -d source
+          unzip -q Gallery-Pro-Source-Fixed.zip -d source
           PROJECT_DIR="$(find "$PWD/source" -name gradlew -type f -print -quit | xargs -r dirname)"
           test -n "$PROJECT_DIR" || { echo "gradlew not found in source archive"; exit 1; }
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
