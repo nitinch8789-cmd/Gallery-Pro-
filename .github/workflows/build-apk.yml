@@ -32,7 +32,7 @@ jobs:
           test -n "$PROJECT_DIR" || { echo "gradlew not found in source archive"; exit 1; }
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Apply refined AMOLED glass album cards
+      - name: Apply Gallery Pro AMOLED glass styling
         run: |
           RES="$PROJECT_DIR/app/src/main/res"
           cat > "$RES/drawable/gallery_pro_glass_card.xml" <<'XML'
@@ -51,15 +51,31 @@ jobs:
               <stroke android:width="1dp" android:color="#35FFFFFF" />
           </shape>
           XML
+          cat > "$RES/drawable/gallery_pro_toolbar_glass.xml" <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <corners android:radius="30dp" />
+              <gradient android:angle="0" android:startColor="#D925303D" android:centerColor="#E51B2531" android:endColor="#D925303D" android:type="linear" />
+              <stroke android:width="1dp" android:color="#48FFFFFF" />
+          </shape>
+          XML
           python3 - <<'PY'
           import os
-          p=os.path.join(os.environ["PROJECT_DIR"],"app/src/main/res/layout/directory_item_grid_square.xml")
+          root=os.path.join(os.environ["PROJECT_DIR"],"app/src/main/res")
+          p=os.path.join(root,"layout/directory_item_grid_square.xml")
           s=open(p,encoding="utf-8").read()
           if 'android:layout_margin="4dp"' not in s:
               s=s.replace('android:layout_height="wrap_content"\n    android:clickable="true"', 'android:layout_height="wrap_content"\n    android:layout_margin="4dp"\n    android:clickable="true"')
           if 'android:clipToOutline="true"' not in s:
               s=s.replace('android:background="@drawable/gallery_pro_glass_card"', 'android:background="@drawable/gallery_pro_glass_card"\n    android:clipToOutline="true"',1)
           open(p,"w",encoding="utf-8").write(s)
+          for name,menu_id in (("activity_main.xml","main_menu"),("activity_search.xml","search_menu")):
+              p=os.path.join(root,"layout",name)
+              s=open(p,encoding="utf-8").read()
+              marker=f'android:id="@+id/{menu_id}"'
+              if marker in s and "gallery_pro_toolbar_glass" not in s:
+                  s=s.replace(marker, marker+'\n        android:background="@drawable/gallery_pro_toolbar_glass"\n        android:elevation="8dp"\n        android:layout_marginStart="12dp"\n        android:layout_marginEnd="12dp"\n        android:layout_marginTop="10dp"\n        android:paddingStart="8dp"\n        android:paddingEnd="8dp"',1)
+              open(p,"w",encoding="utf-8").write(s)
           PY
 
       - name: Set up Java
