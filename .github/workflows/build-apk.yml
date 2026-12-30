@@ -1,0 +1,54 @@
+name: Build Gallery Pro APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Gallery-Pro-Premium-Glass-Source-v2.zip'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check source archive
+        run: |
+          test -f Gallery-Pro-Premium-Glass-Source-v2.zip || {
+            echo "Source archive is missing. Upload Gallery-Pro-Premium-Glass-Source-v2.zip to the repository root."
+            exit 1
+          }
+
+      - name: Extract Android project
+        run: |
+          mkdir source
+          unzip -q Gallery-Pro-Premium-Glass-Source-v2.zip -d source
+          PROJECT_DIR="$(find "$PWD/source" -name gradlew -type f -print -quit | xargs -r dirname)"
+          test -n "$PROJECT_DIR" || { echo "gradlew not found in source archive"; exit 1; }
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x "$PROJECT_DIR/gradlew"
+
+      - name: Build APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: ./gradlew :app:assembleFossDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gallery-Pro-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/foss/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
